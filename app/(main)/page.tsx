@@ -48,6 +48,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       <div id="more" popover="auto" className="menu">
         <form action={pickNext}><button className="menu-item"><Icon name="dice" />Pick my next read</button></form>
         <a href="/export" className="menu-item"><Icon name="download" />Download as spreadsheet</a>
+        <a href="/privacy" className="menu-item"><Icon name="check" />Privacy policy</a>
         <form action={signOut}><button className="menu-item"><Icon name="out" />Sign out</button></form>
       </div>
       <SearchForm current={f}>

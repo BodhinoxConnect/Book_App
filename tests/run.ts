@@ -6,7 +6,9 @@ import { PrismaClient } from "../generated/prisma/client";
 
 const base = "postgresql://postgres:local@127.0.0.1:5440";
 const PORT = "3999";
-const env = { ...process.env, DATABASE_URL: `${base}/book_app_test`, BASE_URL: `http://127.0.0.1:${PORT}` };
+const env = { ...process.env, DATABASE_URL: `${base}/book_app_test`, BASE_URL: `http://127.0.0.1:${PORT}`,
+  // The AI service is replaced by a small stand-in inside tests/read.test.ts, so tests cost nothing.
+  ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://127.0.0.1:3998" };
 
 async function main() {
   if (!existsSync(".next/BUILD_ID")) throw new Error('Run "npm run build" first: the access tests use the built app.');

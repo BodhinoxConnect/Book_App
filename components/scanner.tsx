@@ -5,20 +5,11 @@ import type { ScanResult } from "@/lib/scan";
 import { BookCard } from "./book-card";
 import { BookForm } from "./book-form";
 import { Icon } from "./icon";
+import { shrink, shrinkPhoto } from "./shrink";
 
 type View = { step: "start" | "camera" | "checking" | "result" | "add"; result?: ScanResult; message?: string };
 
 const FRAME = 0.88; // how much of the height on screen the guide frame covers
-
-/** A JPEG of part of a picture, made small enough to send quickly. */
-function shrink(source: CanvasImageSource, x: number, y: number, w: number, h: number, longest: number) {
-  const scale = Math.min(1, longest / Math.max(w, h));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(w * scale);
-  canvas.height = Math.round(h * scale);
-  canvas.getContext("2d")!.drawImage(source, x, y, w, h, 0, 0, canvas.width, canvas.height);
-  return new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85));
-}
 
 async function ask(picture: Blob, live: boolean): Promise<ScanResult | { error: string }> {
   try {
@@ -30,7 +21,7 @@ async function ask(picture: Blob, live: boolean): Promise<ScanResult | { error: 
   }
 }
 
-export function Scanner({ categories }: { categories: string[] }) {
+export function Scanner({ categories, reads }: { categories: string[]; reads: boolean }) {
   const [view, setView] = useState<View>({ step: "start" });
   const [photo, setPhoto] = useState<{ blob: Blob; url: string }>();
   const [isbn, setIsbn] = useState<{ isbn: string; details: Extract<ScanResult, { status: "barcode" }>["details"] }>();
@@ -117,13 +108,7 @@ export function Scanner({ categories }: { categories: string[] }) {
 
   const choose = async (file: File | undefined) => {
     if (!file) return;
-    let small: Blob | null = null;
-    try {
-      const bitmap = await createImageBitmap(file);
-      small = await shrink(bitmap, 0, 0, bitmap.width, bitmap.height, 1800);
-      bitmap.close();
-    } catch { /* The server can read some pictures that the browser can't. */ }
-    await check(small ?? file);
+    await check(await shrinkPhoto(file));
   };
 
   const again = () => { setIsbn(undefined); void openCamera(); };
@@ -139,8 +124,8 @@ export function Scanner({ categories }: { categories: string[] }) {
     return (
       <>
         <h2 className="mb-2 px-2 text-2xl font-bold">Add this book</h2>
-        <p className="mb-4 px-2 text-soft">{known ? "These details came from the barcode. Check them, then save." : "Type the title and author from the cover. The app warns you if a similar title is already there."}</p>
-        <BookForm isNew photo={photo?.blob} categories={categories} submit="Add to my collection"
+        <p className="mb-4 px-2 text-soft">{known ? "These details came from the barcode. Check them, then save." : reads && photo ? "The app fills in what the cover shows. Check it, and add what is missing." : "Type the title and author from the cover. The app warns you if a similar title is already there."}</p>
+        <BookForm isNew reads={reads} photo={photo?.blob} categories={categories} submit="Add to my collection"
           book={{ isbn: isbn?.isbn, title: known?.title, titleEnglish: known?.language === "en" ? known.title : undefined, author: known?.author, authorEnglish: known?.author, publisher: known?.publisher, language: known?.language }}
           action={submitBook.bind(null, null)} />
         <button type="button" className="btn-quiet mt-4 w-full" onClick={again}>Cancel and scan again</button>

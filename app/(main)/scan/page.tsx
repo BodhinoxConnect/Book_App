@@ -5,6 +5,7 @@ import { Scanner } from "@/components/scanner";
 import { requireUser } from "@/lib/auth";
 import { categoryNames } from "@/lib/find-book";
 import { warmUp } from "@/lib/match";
+import { canReadCovers } from "@/lib/read-cover";
 
 export const metadata = { title: "Scan book" };
 
@@ -14,7 +15,7 @@ export default async function ScanPage() {
   return (
     <Slide><div className="mx-auto max-w-2xl">
       <AppBar title="Scan a book" back="/" />
-      <Scanner categories={await categoryNames()} />
+      <Scanner reads={canReadCovers()} categories={await categoryNames()} />
     </div></Slide>
   );
 }

@@ -13,7 +13,9 @@ A private library of my books, filled from cover photos.
 `npm run import-books` is safe to repeat: it never changes or brings back a book.
 It also rebuilds the search text after the rules in `lib/search.ts` or `lib/fold.ts` change.
 
-**Scan book** compares a photo with the stored covers on our own server (`lib/match.ts`). Only an ISBN read from a barcode is sent out, to Open Library and Google Books.
+**Scan book** compares a photo with the stored covers on our own server (`lib/match.ts`). An ISBN read from a barcode is sent to Open Library and Google Books.
+
+**Reading a cover** (`lib/read-cover.ts`) sends the photo of a new book to Claude, which returns the title, author and other details. It is off until `ANTHROPIC_API_KEY` is set.
 
 ## Check it
 
@@ -23,10 +25,12 @@ It also rebuilds the search text after the rules in `lib/search.ts` or `lib/fold
 
 - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
 - Pre-deploy command: `npx prisma migrate deploy`
+- `ANTHROPIC_API_KEY`: optional, switches on cover reading
 - Healthcheck path: `/api/health`
 
 ## Android app
 
 `android/` is a small app that shows the live site full screen through Chrome, so design changes need no new app. Build it with `android\build.ps1`.
 It needs the signing key in `C:\Dev\android\key` (not in git, keep a backup). `public/.well-known/assetlinks.json` proves that the app and site belong together.
+`android\build.ps1` also makes the `.aab` file for Google Play. Google signs that version with its own key, so after the first upload add the fingerprint from Play Console to `assetlinks.json`.
 For an update, raise `versionCode` in `android/app/build.gradle.kts` first.

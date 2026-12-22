@@ -12,4 +12,5 @@ A private library for one owner: Next.js, Prisma 7 and PostgreSQL. Plan: docs/pl
 - `data/books.json` was read from the owner's photos. The original photos show the home, so never add them to git.
 - Before a commit: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`.
 - Working on `main` is allowed, but every push deploys: ask the owner before pushing.
+- `app/privacy/page.tsx` is public and must stay true: update it when the app stores or sends something new.
 - Never commit `.env` files or print secrets. Ask before deleting data, changing Railway variables or spending money.

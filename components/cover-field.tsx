@@ -4,7 +4,7 @@ import { Cropper } from "./cropper";
 import { Icon } from "./icon";
 
 /** The cover in a book form: take or choose a photo, crop it, and see the result before saving. */
-export function CoverField({ current, photo }: { current?: string; photo?: Blob }) {
+export function CoverField({ current, photo, onPhoto }: { current?: string; photo?: Blob; onPhoto?: (photo: Blob) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [cropping, setCropping] = useState<Blob | undefined>(photo);
   const [original, setOriginal] = useState<Blob | undefined>(photo); // kept, so cropping again loses nothing
@@ -42,7 +42,7 @@ export function CoverField({ current, photo }: { current?: string; photo?: Blob 
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (file) { setProblem(""); setOriginal(file); setCropping(file); }
+            if (file) { setProblem(""); setOriginal(file); setCropping(file); onPhoto?.(file); }
           }} />
         </label>
         {(shown || original) && <button type="button" className="press inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-semibold text-accent" onClick={() => void again()}><Icon name="crop" size={20} />Crop</button>}

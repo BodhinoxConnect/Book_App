@@ -42,6 +42,8 @@
 @layer components {
   .card { @apply rounded-card bg-card p-5; }
   .field { @apply min-h-12 w-full rounded-2xl border border-line bg-fill px-4 py-2.5 text-base text-ink; }
+  .field[data-hint] { border-color: var(--warn); }
+  .reading-cover svg { animation: reading 1.1s ease-in-out infinite alternate; }
   input.field[type="date"] { @apply px-3 text-sm; }
   input.field[type="file"] { @apply file:mr-3 file:rounded-full file:border-0 file:bg-chosen file:px-3 file:py-1 file:text-sm file:font-semibold file:text-ink; }
   /* Edge adds its own eye button; the app has one already. */
@@ -121,6 +123,7 @@ form[aria-busy="true"] ~ .books { opacity: 0.55; }
   .scan-line { position: absolute; inset: 0; container-type: size; }
   .scan-line::before { content: ""; display: block; height: 3rem; background: linear-gradient(transparent, rgb(116 169 255 / 0.55)); border-bottom: 2px solid #9cc2ff; animation: sweep 2.8s ease-in-out infinite; }
 }
+@keyframes reading { from { opacity: 0.45; transform: rotate(-12deg) scale(0.9); } to { transform: rotate(10deg) scale(1.1); } }
 /* Moving between pages: a cover flies to its new place while the page slides. */
 ::view-transition { pointer-events: none; }
 ::view-transition-group(.morph), ::view-transition-group(returning-cover) { animation-duration: 0.42s; animation-timing-function: var(--ease-spring); z-index: 5; }

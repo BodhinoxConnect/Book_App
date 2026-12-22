@@ -62,3 +62,9 @@ test("no action works without signing in", async () => {
     }
   assert.deepEqual([await db.book.findMany(), await db.loan.findMany()], before);
 });
+
+test("anyone can open the privacy policy", async () => {
+  const r = await fetch(`${process.env.BASE_URL}/privacy`, { redirect: "manual" });
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /What the app keeps/);
+});

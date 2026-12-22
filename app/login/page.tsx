@@ -18,6 +18,7 @@ export default async function LoginPage() {
           <input className="field" name="email" type="email" autoComplete="username" required /></label>
         <PasswordField />
       </ActionForm>
+      <a href="/privacy" className="mt-6 inline-flex min-h-12 items-center self-center px-4 text-sm font-medium text-soft">Privacy policy</a>
     </main>
   );
 }
