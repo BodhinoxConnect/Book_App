@@ -21,7 +21,7 @@ export function BookForm({ action, book = {}, categories, submit, isNew, hasPhot
   isNew?: boolean; hasPhoto?: boolean;
 }) {
   return (
-    <ActionForm action={action} submit={submit}>
+    <ActionForm className="card" look="btn w-full sm:w-auto" action={action} submit={submit}>
       <div className="mb-5 grid gap-4 sm:grid-cols-2">
         {isNew && <SimilarBooks />}
         <Field name="title" label="Title as printed" value={book.title} required maxLength={300} />
@@ -41,9 +41,9 @@ export function BookForm({ action, book = {}, categories, submit, isNew, hasPhot
         <Field name="isbn" label="ISBN (number under the barcode)" value={book.isbn} maxLength={40} inputMode="text" />
         <Field name="copies" label="Copies you own" value={String(book.copies ?? 1)} type="number" min={1} max={999} required />
         <Field name="cover" label={hasPhoto ? "Cover picture (your photo is used unless you choose another)" : isNew ? "Cover picture" : "Cover picture (replaces the current one)"} type="file" accept="image/jpeg,image/png,image/webp" />
-        <label className="flex min-h-11 items-center gap-3 sm:col-span-2">
-          <input type="checkbox" name="needsReview" defaultChecked={book.needsReview} className="size-5" />
-          <span>Still needs checking{book.reviewNote ? `: ${book.reviewNote}` : ""}</span>
+        <label className="flex min-h-12 items-center gap-4 border-t border-line px-1 pt-4 sm:col-span-2">
+          <span className="min-w-0 flex-1">Still needs checking{book.reviewNote ? `: ${book.reviewNote}` : ""}</span>
+          <input type="checkbox" name="needsReview" defaultChecked={book.needsReview} className="switch" />
         </label>
       </div>
     </ActionForm>

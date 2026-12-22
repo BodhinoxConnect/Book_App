@@ -1,38 +1,49 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 export type FormResult = { error?: string; ok?: string } | undefined;
 
 /** Runs a server action, keeps what was typed when it fails, and shows the message. */
-export function ActionForm({ action, submit, confirm, quiet, children, className }: {
+export function ActionForm({ action, submit, confirm, look = "btn", children, className }: {
   action: (form: FormData) => Promise<FormResult>;
-  submit: string; confirm?: string; quiet?: boolean; children?: React.ReactNode; className?: string;
+  submit: string; confirm?: string; look?: string; children?: React.ReactNode; className?: string;
 }) {
   const [result, setResult] = useState<FormResult>();
   const [pending, start] = useTransition();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const run = () => {
+    const data = new FormData(form.current!);
+    start(async () => {
+      try {
+        setResult(await action(data));
+      } catch (error) {
+        // A redirect also arrives as an error; let Next.js handle it.
+        if (error && typeof error === "object" && "digest" in error && String(error.digest).startsWith("NEXT_")) throw error;
+        setResult({ error: "That didn't go through. Check your connection and try again." });
+      }
+    });
+  };
   return (
-    <form
-      className={className}
+    <form ref={form} className={className}
       onSubmit={(event) => {
         event.preventDefault();
-        if (confirm && !window.confirm(confirm)) return;
-        const form = new FormData(event.currentTarget);
-        start(async () => {
-          try {
-            setResult(await action(form));
-          } catch (error) {
-            // A redirect also arrives as an error; let Next.js handle it.
-            if (error && typeof error === "object" && "digest" in error && String(error.digest).startsWith("NEXT_")) throw error;
-            setResult({ error: "That didn't go through. Check your connection and try again." });
-          }
-        });
-      }}
-    >
+        if (confirm) sheet.current?.showModal(); else run();
+      }}>
       {children}
-      <button className={quiet ? "btn-quiet" : "btn"} disabled={pending}>{pending ? "Please wait…" : submit}</button>
-      <p role="status" className={`text-sm ${result ? "mt-2" : ""} ${result?.error ? "text-warn" : "text-soft"}`}>
+      <button className={look} disabled={pending}>{pending ? "Please wait…" : submit}</button>
+      <p role="status" className={`text-sm ${result ? "mt-2" : ""} ${result?.error ? "text-danger" : "text-soft"}`}>
         {result?.error ?? result?.ok}
       </p>
+      {confirm && (
+        <dialog ref={sheet} className="sheet" aria-label={submit} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+          <p className="mb-6 text-lg wrap-break-word">{confirm}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" className="btn-quiet" onClick={() => sheet.current?.close()}>Cancel</button>
+            <button type="button" className="btn-danger" onClick={() => { sheet.current?.close(); run(); }}>{submit}</button>
+          </div>
+        </dialog>
+      )}
     </form>
   );
 }

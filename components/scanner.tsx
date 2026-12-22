@@ -4,6 +4,7 @@ import { submitBook } from "@/app/actions";
 import type { ScanResult } from "@/lib/scan";
 import { BookCard } from "./book-card";
 import { BookForm } from "./book-form";
+import { Icon } from "./icon";
 
 type View = { step: "start" | "camera" | "checking" | "result" | "add"; result?: ScanResult; message?: string };
 
@@ -123,8 +124,8 @@ export function Scanner({ categories }: { categories: string[] }) {
   };
 
   const again = () => { setIsbn(undefined); void openCamera(); };
-  const picker = (
-    <label className="btn-quiet cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent">Choose a photo
+  const picker = (look: string, face: React.ReactNode) => (
+    <label className={`${look} cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent`}>{face}
       <input type="file" accept="image/*" className="sr-only" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
     </label>
   );
@@ -134,10 +135,10 @@ export function Scanner({ categories }: { categories: string[] }) {
     const known = isbn?.details;
     return (
       <>
-        <h2 className="mb-3 text-xl font-bold">Add this book</h2>
-        <p className="mb-4 text-soft">{known ? "These details came from the barcode. Check them, then save." : "Type the title and author from the cover. The app warns you if a similar title is already there."}</p>
+        <h2 className="mb-2 px-2 text-2xl font-bold">Add this book</h2>
+        <p className="mb-4 px-2 text-soft">{known ? "These details came from the barcode. Check them, then save." : "Type the title and author from the cover. The app warns you if a similar title is already there."}</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {photo && <img src={photo.url} alt="Your photo of the cover" className="mb-4 h-48 rounded border border-line object-contain" />}
+        {photo && <img src={photo.url} alt="Your photo of the cover" className="mx-auto mb-5 h-52 rounded-[18px] object-contain shadow-lift" />}
         <BookForm isNew hasPhoto={Boolean(photo)} categories={categories} submit="Add to my collection"
           book={{ isbn: isbn?.isbn, title: known?.title, titleEnglish: known?.language === "en" ? known.title : undefined, author: known?.author, authorEnglish: known?.author, publisher: known?.publisher, language: known?.language }}
           action={async (form) => {
@@ -145,7 +146,7 @@ export function Scanner({ categories }: { categories: string[] }) {
             if (photo && !(chosen instanceof File && chosen.size)) form.set("cover", photo.blob, "cover.jpg");
             return submitBook(null, form);
           }} />
-        <button type="button" className="btn-quiet mt-3" onClick={again}>Cancel and scan again</button>
+        <button type="button" className="btn-quiet mt-4 w-full" onClick={again}>Cancel and scan again</button>
       </>
     );
   }
@@ -153,19 +154,29 @@ export function Scanner({ categories }: { categories: string[] }) {
   return (
     <>
       {step === "camera" && (
-        <div className="relative mb-3 flex justify-center overflow-hidden rounded-md bg-black">
-          <video ref={video} playsInline muted autoPlay aria-label="Camera" className="max-h-[50dvh] max-w-full" />
-          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-2/3 max-w-full -translate-x-1/2 -translate-y-1/2 rounded-md border-3 border-white/90" style={{ height: `${FRAME * 100}%` }} />
+        <div className="relative mb-4 flex justify-center overflow-hidden rounded-[30px] bg-black">
+          <video ref={video} playsInline muted autoPlay aria-label="Camera" className="max-h-[54dvh] max-w-full" />
+          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-2/3 max-w-full -translate-x-1/2 -translate-y-1/2 rounded-[22px] border-3 border-white/90" style={{ height: `${FRAME * 100}%` }} />
         </div>
       )}
       <div role="status">
-        {message && <p className="mb-3">{message}</p>}
-        {step === "checking" && <p className="mb-3">Checking your collection…</p>}
+        {message && <p className="mb-4 px-2 text-center">{message}</p>}
+        {step === "checking" && <p className="mb-4 py-10 text-center text-lg font-semibold">Checking your collection…</p>}
         {step === "result" && result && <Answer result={result} hasPhoto={Boolean(photo)} />}
       </div>
-      <div className="flex flex-wrap gap-3">
+      {step === "camera" && (
+        <div className="grid grid-cols-3 items-start justify-items-center text-center text-xs font-semibold text-soft">
+          {picker("press flex flex-col items-center gap-1.5 rounded-2xl pt-2", <><span className="flex size-14 items-center justify-center rounded-full bg-chosen text-ink"><Icon name="photo" /></span>Choose a photo</>)}
+          <button type="button" className="press flex flex-col items-center gap-1.5 rounded-2xl" onClick={async () => { const p = await grab(1600); if (p) await check(p); }}>
+            <span className="flex size-18 items-center justify-center rounded-full border-4 border-ink"><span className="size-14 rounded-full bg-button" /></span>Take photo
+          </button>
+          <button type="button" className="press flex flex-col items-center gap-1.5 rounded-2xl pt-2" onClick={() => { stop(); setView({ step: "start" }); }}>
+            <span className="flex size-14 items-center justify-center rounded-full bg-chosen text-ink"><Icon name="close" /></span>Close camera
+          </button>
+        </div>
+      )}
+      <div className="flex flex-wrap justify-center gap-3">
         {step === "start" && <button type="button" className="btn" onClick={openCamera}>Open camera</button>}
-        {step === "camera" && <button type="button" className="btn" onClick={async () => { const p = await grab(1600); if (p) await check(p); }}>Take photo</button>}
         {step === "result" && result && result.status !== "unclear" && (
           <button type="button" className={result.status === "found" ? "btn-quiet order-last" : "btn"} onClick={() => setView({ step: "add" })}>
             {result.status === "found" ? "It's a different book, add it" : result.status === "possible" ? "None of these, add it" : "Yes, add it"}
@@ -174,20 +185,19 @@ export function Scanner({ categories }: { categories: string[] }) {
         {step === "result" && (result?.status === "barcode"
           ? <button type="button" className="btn-quiet" onClick={() => void openCamera()}>Check the front cover too</button>
           : <button type="button" className="btn-quiet" onClick={again}>{result?.status === "found" ? "Scan another book" : "Scan again"}</button>)}
-        {step === "camera" && <button type="button" className="btn-quiet" onClick={() => { stop(); setView({ step: "start" }); }}>Close camera</button>}
-        {(step === "start" || step === "camera" || result?.status === "unclear") && picker}
+        {(step === "start" || result?.status === "unclear") && picker("btn-quiet", "Choose a photo")}
       </div>
     </>
   );
 }
 
 function Answer({ result, hasPhoto }: { result: ScanResult; hasPhoto: boolean }) {
-  if (result.status === "unclear") return <p className="mb-4">The photo is too dark, blurred or plain to compare. Try again in better light.</p>;
+  if (result.status === "unclear") return <p className="card mb-4 text-center">The photo is too dark, blurred or plain to compare. Try again in better light.</p>;
   if (result.status === "none")
-    return <div className="mb-4"><h2 className="text-xl font-bold">Not found in your collection</h2><p>No cover here matches your photo. Do you want to add this book?</p></div>;
+    return <div className="card mb-5 text-center"><h2 className="mb-1 text-xl font-bold">Not found in your collection</h2><p className="text-soft">No cover here matches your photo. Do you want to add this book?</p></div>;
   if (result.status === "barcode")
     return (
-      <div className="mb-4 space-y-3">
+      <div className="mb-5 space-y-3 px-1">
         <h2 className="text-xl font-bold">No book here has this barcode</h2>
         {result.details && <p><strong>{result.details.title}</strong>{result.details.author && `, ${result.details.author}`}</p>}
         {result.books.length > 0 && <><p>You may already have it:</p>{result.books.map((b) => <BookCard key={b.id} book={b} />)}</>}
@@ -195,10 +205,10 @@ function Answer({ result, hasPhoto }: { result: ScanResult; hasPhoto: boolean })
       </div>
     );
   if (result.status === "possible")
-    return <div className="mb-4 space-y-3"><h2 className="text-xl font-bold">Is it one of these?</h2>{result.books.map((b) => <BookCard key={b.id} book={b} />)}</div>;
+    return <div className="mb-5 space-y-3 px-1"><h2 className="text-xl font-bold">Is it one of these?</h2>{result.books.map((b) => <BookCard key={b.id} book={b} />)}</div>;
   const [match, ...others] = result.books;
   return (
-    <div className="mb-4 space-y-3">
+    <div className="mb-5 space-y-3 px-1">
       <h2 className="text-xl font-bold text-accent">You already have this book</h2>
       <BookCard book={match} />
       {result.by === "cover" && !others.length && <p className="text-soft">Check the title: books in one series can have covers that look alike.</p>}

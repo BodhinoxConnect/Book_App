@@ -29,9 +29,9 @@ export function SimilarBooks() {
     return () => { latest = -1; clearTimeout(timer); form.removeEventListener("input", typed); };
   }, []);
   return (
-    <div ref={here} role="status" className={books.length ? "rounded-md bg-warn-bg p-3 sm:col-span-2" : "sr-only"}>
+    <div ref={here} role="status" className={books.length ? "rounded-card bg-warn-bg p-3 sm:col-span-2" : "sr-only"}>
       {books.length > 0 && <>
-        <p className="mb-2 font-medium text-warn">You may already have this book:</p>
+        <p className="mb-2 px-2 pt-1 font-medium text-warn">You may already have this book:</p>
         <div className="grid gap-2 sm:grid-cols-2">{books.map((b) => <BookCard key={b.id} book={b} newTab />)}</div>
       </>}
     </div>
