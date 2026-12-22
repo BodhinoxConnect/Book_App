@@ -5,7 +5,7 @@ import { after, before, test } from "node:test";
 import { db } from "../lib/db";
 
 const base = process.env.BASE_URL!;
-const pages = ["/", "/loans", "/review", "/books/new"];
+const pages = ["/", "/loans", "/review", "/books/new", "/scan"];
 let bookId: number, userId: number;
 
 before(async () => {
@@ -31,7 +31,8 @@ async function refused(headers: Record<string, string>) {
     assert.equal(new URL(r.headers.get("location")!, base).pathname, "/login", page);
     assert.ok(!(await r.text()).includes("Secret book"), page);
   }
-  for (const path of [`/covers/${bookId}`, "/export"]) assert.equal((await fetch(base + path, { headers })).status, 401, path);
+  assert.equal((await fetch(`${base}/scan/check`, { method: "POST", headers, body: "x" })).status, 401);
+  for (const path of [`/covers/${bookId}`, "/export", "/scan/similar?title=Secret%20book"]) assert.equal((await fetch(base + path, { headers })).status, 401, path);
 }
 
 test("signed-out, made-up and expired sessions see nothing", async () => {
@@ -42,7 +43,7 @@ test("signed-out, made-up and expired sessions see nothing", async () => {
 
 test("a valid session opens every page", async () => {
   const headers = await session(new Date(Date.now() + 60_000));
-  for (const page of [...pages, `/covers/${bookId}`, "/export"]) assert.equal((await fetch(base + page, { headers })).status, 200, page);
+  for (const page of [...pages, `/covers/${bookId}`, "/export", "/scan/similar?title=Secret%20book"]) assert.equal((await fetch(base + page, { headers })).status, 200, page);
   assert.equal((await fetch(`${base}/books/999999`, { headers })).status, 404);
 });
 

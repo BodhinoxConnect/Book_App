@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { lend, returnLoan, saveReading } from "@/app/actions";
+import { lend, removeBook, returnLoan, saveReading } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Cover } from "@/components/cover";
-import { LANGUAGES, STATUSES } from "@/lib/books";
+import { LANGUAGES, STATUSES } from "@/lib/labels";
 import { isOverdue, showDay, today } from "@/lib/dates";
 import { findBook } from "@/lib/find-book";
 
@@ -11,7 +11,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
   const out = b.loans.filter((l) => !l.returnedOn).length;
   const facts: [string, string][] = [
     ["Language", LANGUAGES[b.language] ?? b.language], ["Category", b.category], ["Publisher", b.publisher],
-    ["Volume or part", b.volume], ["Copies", out ? `${b.copies}, ${out} lent out` : String(b.copies)],
+    ["Volume or part", b.volume], ["ISBN", b.isbn], ["Copies", out ? `${b.copies}, ${out} lent out` : String(b.copies)],
   ];
   return (
     <div className="grid gap-8 md:grid-cols-[260px_1fr]">
@@ -25,7 +25,11 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
             {facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-soft">{k}</dt><dd>{v}</dd></div>)}
           </dl>
           {b.needsReview && <p className="mt-4 rounded-md bg-warn-bg p-3 text-warn">Needs checking{b.reviewNote ? `: ${b.reviewNote}` : "."}</p>}
-          <Link href={`/books/${b.id}/edit`} className="btn-quiet mt-4">Edit details</Link>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href={`/books/${b.id}/edit`} className="btn-quiet">Edit details</Link>
+            <ActionForm quiet action={removeBook.bind(null, b.id)} submit="Delete book"
+              confirm={`Delete "${b.title}" with its cover, notes and lending history? This can't be undone.`} />
+          </div>
         </section>
         <section>
           <h2 className="mb-3 text-xl font-bold">Reading</h2>

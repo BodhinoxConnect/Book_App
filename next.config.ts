@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 // Every page is private and reads live data, so nothing is prerendered or cached.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // This loads its own WebAssembly file, so it must stay outside the bundle.
+  serverExternalPackages: ["zxing-wasm"],
   experimental: { serverActions: { bodySizeLimit: "12mb" } },
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },

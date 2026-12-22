@@ -1,9 +1,9 @@
 import { db } from "./db";
+import { cleanIsbn } from "./isbn";
+import { LANGUAGES, STATUSES } from "./labels";
 import { buildSearchText, searchWhere } from "./search";
 import type { Prisma, ReadingStatus } from "@/generated/prisma/client";
 
-export const LANGUAGES: Record<string, string> = { te: "Telugu", en: "English", hi: "Hindi", other: "Other" };
-export const STATUSES: Record<ReadingStatus, string> = { TO_READ: "To read", READING: "Reading", FINISHED: "Finished" };
 export const isStatus = (s: string): s is ReadingStatus => Object.hasOwn(STATUSES, s);
 
 /** A problem to show to the person using the form. */
@@ -11,7 +11,7 @@ export class FormError extends Error {}
 
 export type BookInput = {
   title: string; titleEnglish: string; author: string; authorEnglish: string; language: string;
-  category: string; publisher: string; volume: string; copies: number; needsReview: boolean;
+  category: string; publisher: string; volume: string; isbn: string; copies: number; needsReview: boolean;
 };
 
 export function parseBook(form: FormData): BookInput {
@@ -22,8 +22,10 @@ export function parseBook(form: FormData): BookInput {
   if (!Object.hasOwn(LANGUAGES, language)) throw new FormError("Choose a language.");
   const copies = Number(text("copies"));
   if (!Number.isInteger(copies) || copies < 1 || copies > 999) throw new FormError("Copies must be between 1 and 999.");
+  const isbn = cleanIsbn(text("isbn", 40));
+  if (isbn === null) throw new FormError("That ISBN isn't right. It has 10 or 13 digits, or leave it empty.");
   return {
-    title, language, copies,
+    title, language, copies, isbn,
     titleEnglish: text("titleEnglish", 300), author: text("author"), authorEnglish: text("authorEnglish"),
     category: text("category", 80), publisher: text("publisher"), volume: text("volume", 40),
     needsReview: form.get("needsReview") === "on",

@@ -30,7 +30,8 @@ function perspective(w: number, h: number, to: Point[]) {
 async function main() {
   const folder = process.argv[2];
   if (!folder) throw new Error("Give the folder with the photos.");
-  const { books } = JSON.parse(readFileSync("data/books.json", "utf8")) as { books: Entry[] };
+  const all = JSON.parse(readFileSync("data/books.json", "utf8")) as { books: Entry[] };
+  const books = all.books.filter((b) => b.photo);
   mkdirSync("data/covers", { recursive: true });
   const byPhoto = Map.groupBy(books, (b) => b.photo);
   for (const [photo, entries] of byPhoto) {

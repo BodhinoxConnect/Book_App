@@ -1,9 +1,10 @@
-import { LANGUAGES } from "@/lib/books";
+import { LANGUAGES } from "@/lib/labels";
 import { ActionForm, type FormResult } from "./action-form";
+import { SimilarBooks } from "./similar-books";
 
 type Values = Partial<{
   title: string; titleEnglish: string; author: string; authorEnglish: string; language: string; category: string;
-  publisher: string; volume: string; copies: number; needsReview: boolean; reviewNote: string;
+  publisher: string; volume: string; isbn: string; copies: number; needsReview: boolean; reviewNote: string;
 }>;
 
 function Field({ name, label, value, ...rest }: { name: string; label: string; value?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
@@ -15,12 +16,14 @@ function Field({ name, label, value, ...rest }: { name: string; label: string; v
   );
 }
 
-export function BookForm({ action, book = {}, categories, submit }: {
+export function BookForm({ action, book = {}, categories, submit, isNew, hasPhoto }: {
   action: (form: FormData) => Promise<FormResult>; book?: Values; categories: string[]; submit: string;
+  isNew?: boolean; hasPhoto?: boolean;
 }) {
   return (
     <ActionForm action={action} submit={submit}>
       <div className="mb-5 grid gap-4 sm:grid-cols-2">
+        {isNew && <SimilarBooks />}
         <Field name="title" label="Title as printed" value={book.title} required maxLength={300} />
         <Field name="titleEnglish" label="Title in English letters" value={book.titleEnglish} maxLength={300} />
         <Field name="author" label="Author as printed" value={book.author} maxLength={200} />
@@ -35,8 +38,9 @@ export function BookForm({ action, book = {}, categories, submit }: {
         <datalist id="categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         <Field name="publisher" label="Publisher" value={book.publisher} maxLength={200} />
         <Field name="volume" label="Volume or part" value={book.volume} maxLength={40} />
+        <Field name="isbn" label="ISBN (number under the barcode)" value={book.isbn} maxLength={40} inputMode="text" />
         <Field name="copies" label="Copies you own" value={String(book.copies ?? 1)} type="number" min={1} max={999} required />
-        <Field name="cover" label="Cover picture (replaces the current one)" type="file" accept="image/jpeg,image/png,image/webp" />
+        <Field name="cover" label={hasPhoto ? "Cover picture (your photo is used unless you choose another)" : isNew ? "Cover picture" : "Cover picture (replaces the current one)"} type="file" accept="image/jpeg,image/png,image/webp" />
         <label className="flex min-h-11 items-center gap-3 sm:col-span-2">
           <input type="checkbox" name="needsReview" defaultChecked={book.needsReview} className="size-5" />
           <span>Still needs checking{book.reviewNote ? `: ${book.reviewNote}` : ""}</span>

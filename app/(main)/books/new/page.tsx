@@ -10,7 +10,7 @@ export default async function NewPage() {
   return (
     <div className="max-w-3xl">
       <h1 className="mb-5 text-2xl font-bold">Add book</h1>
-      <BookForm action={submitBook.bind(null, null)} categories={await categoryNames()} submit="Add book" />
+      <BookForm action={submitBook.bind(null, null)} categories={await categoryNames()} submit="Add book" isNew />
     </div>
   );
 }

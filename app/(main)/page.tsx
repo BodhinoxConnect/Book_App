@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { Cover } from "@/components/cover";
+import { SearchForm } from "@/components/search-form";
 import { requireUser } from "@/lib/auth";
-import { LANGUAGES, STATUSES, listBooks } from "@/lib/books";
+import { listBooks } from "@/lib/books";
 import { db } from "@/lib/db";
+import { LANGUAGES, STATUSES } from "@/lib/labels";
+import { similarBooks } from "@/lib/similar";
 
 function Pick({ name, label, value, options }: { name: string; label: string; value?: string; options: [string, string][] }) {
   return (
@@ -18,21 +21,28 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   await requireUser();
   const raw = await searchParams;
   const f = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as Record<string, string | undefined>;
-  const [books, total, categories, authors] = await Promise.all([
+  const [found, total, categories, authors] = await Promise.all([
     listBooks(f),
     db.book.count(),
     db.book.findMany({ where: { category: { not: "" } }, distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
     db.book.findMany({ where: { authorEnglish: { not: "" } }, distinct: ["authorEnglish"], select: { authorEnglish: true }, orderBy: { authorEnglish: "asc" } }),
   ]);
+  // Nothing found: offer the closest titles instead of an empty page.
+  const close = found.length || !f.q ? [] : await similarBooks(f.q, 6, 0.4);
+  const closest = close.length ? (await listBooks({})).filter((b) => close.includes(b.id)).sort((a, b) => close.indexOf(a.id) - close.indexOf(b.id)) : [];
+  const books = found.length ? found : closest;
   const filtering = ["language", "category", "author", "status", "lent", "sort"].some((k) => f[k]);
   return (
     <>
       <h1 className="sr-only">Library</h1>
-      {/* The key resets the fields when the address changes, for example after "Clear". */}
-      <form key={JSON.stringify(f)} role="search" className="mb-6">
+      <SearchForm current={f}>
         <div className="flex gap-2">
-          <input className="field" type="search" name="q" defaultValue={f.q} aria-label="Search books" placeholder="Title or author, in Telugu or English" />
-          <button className="btn">Search</button>
+          <input className="field" type="search" name="q" defaultValue={f.q} aria-label="Search books" placeholder="Type a title or author" autoComplete="off" />
+          <Link href="/scan" className="btn-quiet gap-2" aria-label="Search by camera" title="Search by camera">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.5" />
+            </svg>
+          </Link>
         </div>
         <details open={filtering} className="mt-2">
           <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium">Filter and sort</summary>
@@ -44,11 +54,11 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
             <Pick name="lent" label="Lending" value={f.lent} options={[["", "All"], ["1", "Lent out"]]} />
             <Pick name="sort" label="Sort by" value={f.sort} options={[["", "Title"], ["author", "Author"], ["new", "Newest added"], ["rating", "Rating"]]} />
           </div>
-          <button className="btn-quiet mt-3">Apply</button>
+          <noscript><button className="btn-quiet mt-3">Apply</button></noscript>
         </details>
-      </form>
+      </SearchForm>
       <p className="mb-4 flex flex-wrap items-center gap-x-4 text-soft">
-        <span>{books.length === total ? `${total} books` : `${books.length} of ${total} books`}</span>
+        <span role="status">{closest.length ? `No exact match for “${f.q}”. Closest titles:` : found.length === total ? `${total} books` : `${found.length} of ${total} books`}</span>
         {(f.q || filtering) && <Link href="/" className="inline-flex min-h-11 items-center underline">Clear</Link>}
         <a href="/export" className="inline-flex min-h-11 items-center underline">Download as spreadsheet (CSV)</a>
       </p>

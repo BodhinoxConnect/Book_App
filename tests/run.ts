@@ -15,7 +15,7 @@ async function main() {
   await admin.$executeRawUnsafe("CREATE DATABASE book_app_test");
   await admin.$disconnect();
   execSync("npx prisma migrate deploy", { env, stdio: "pipe" });
-  const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], { env, stdio: "ignore" });
+  const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], { env, stdio: ["ignore", "ignore", "inherit"] });
   try {
     for (let i = 0; ; i++) {
       if (await fetch(`${env.BASE_URL}/api/health`).then((r) => r.ok, () => false)) break;

@@ -5,9 +5,11 @@ import { lendBook, listBooks, parseBook, saveBook } from "../lib/books";
 import { csv } from "../lib/csv";
 import { parseDay } from "../lib/dates";
 import { db } from "../lib/db";
-import { importBooks } from "../lib/import";
+import { importBooks, refreshSearch } from "../lib/import";
+import { cleanIsbn } from "../lib/isbn";
 import { checkLogin } from "../lib/login";
 import { hashPassword, verifyPassword } from "../lib/password";
+import { similarBooks } from "../lib/similar";
 
 const { books, repeats } = JSON.parse(readFileSync("data/books.json", "utf8"));
 const cover = (key: string) => `data/covers/${key}.webp`;
@@ -17,7 +19,7 @@ after(() => db.$disconnect());
 
 test("the catalogue covers all 32 photos and every repeat points to a real book", () => {
   const all = [...books, ...repeats];
-  assert.equal(new Set(all.map((b) => b.photo)).size, 32);
+  assert.equal(new Set(all.map((b) => b.photo).filter(Boolean)).size, 32);
   assert.equal(new Set(all.map((b) => b.key)).size, all.length);
   const keys = new Set(books.map((b: { key: string }) => b.key));
   assert.ok(repeats.every((r: { sameAs: string }) => keys.has(r.sameAs)));
@@ -25,7 +27,7 @@ test("the catalogue covers all 32 photos and every repeat points to a real book"
 
 test("importing twice adds nothing, keeps edits and doesn't bring back deleted books", async () => {
   assert.deepEqual(await importBooks(books, cover), { added: books.length, skipped: 0 });
-  assert.equal(await db.cover.count(), books.length);
+  assert.equal(await db.cover.count(), books.filter((b: { photo: string }) => b.photo).length);
   const [first, second] = await db.book.findMany({ orderBy: { id: "asc" }, take: 2 });
   await db.book.update({ where: { id: first.id }, data: { notes: "mine" } });
   await db.book.delete({ where: { id: second.id } });
@@ -46,8 +48,46 @@ test("search works in Telugu, Hindi and English, in any case and spacing", async
   assert.equal((await titles("no such book")).length, 0);
 });
 
+test("English spellings of Telugu titles find the book", async () => {
+  // Spellings from the owner's own typed list, plus everyday ones.
+  for (const [typed, title] of [
+    ["tulaseedalam", "Tulasi Dalam"], ["Thulasidhalam", "Tulasi Dalam"], ["aadhyaatmika shaastram", "Adhyatmika Shastram"],
+    ["atyamta prabhaavavamtula", "7 Habits"], ["maanavuniloni chedu", "Manavuniloni Chedu"], ["shvaasa", "Shwasa (The Source of Life)"],
+    ["samaadhyaanam", "Samadhyanam"], ["krishnamoorthi", ""],
+  ]) {
+    const found = await titles(typed);
+    assert.ok(found.length > 0 && found.some((t) => t.includes(title)), `${typed}: ${found.join(", ")}`);
+  }
+});
+
+test("a mistyped title still leads to the book, and new titles don't warn", async () => {
+  const best = async (text: string, least?: number) => {
+    const [id] = await similarBooks(text, 1, least);
+    return id ? (await db.book.findUniqueOrThrow({ where: { id } })).titleEnglish : null;
+  };
+  assert.match((await best("Tuesday with Mory", 0.4))!, /Tuesdays with Morrie/);
+  assert.match((await best("Psycology of Mony", 0.4))!, /Psychology of Money/);
+  assert.equal(await best("The Great Gatsby", 0.65), null);
+});
+
+test("old search text is rebuilt without touching the book", async () => {
+  const b = await db.book.findFirstOrThrow({ where: { titleEnglish: "Tuesdays with Morrie" } });
+  await db.$executeRaw`UPDATE "Book" SET "searchText" = 'old' WHERE "id" = ${b.id}`;
+  assert.equal(await refreshSearch(), 1);
+  assert.deepEqual(await db.book.findUnique({ where: { id: b.id } }), b);
+  assert.equal(await refreshSearch(), 0);
+});
+
+test("ISBN numbers are checked and stored in one form", () => {
+  assert.equal(cleanIsbn("978-0-06-231500-7"), "9780062315007");
+  assert.equal(cleanIsbn("0-306-40615-2"), "9780306406157");
+  assert.equal(cleanIsbn("080442957X"), "9780804429573");
+  assert.equal(cleanIsbn(""), "");
+  for (const bad of ["9780062315008", "0306406153", "8901234567894", "abc"]) assert.equal(cleanIsbn(bad), null, bad);
+});
+
 test("a book can't be lent more often than there are copies, even at the same moment", async () => {
-  const input = { title: "Loan test", titleEnglish: "", author: "", authorEnglish: "", language: "en", category: "", publisher: "", volume: "", copies: 2, needsReview: false };
+  const input = { title: "Loan test", titleEnglish: "", author: "", authorEnglish: "", language: "en", category: "", publisher: "", volume: "", isbn: "", copies: 2, needsReview: false };
   const id = await saveBook(null, input, null);
   const results = await Promise.allSettled([1, 2, 3, 4].map((n) => lendBook(id, `Friend ${n}`, day("2026-12-01"), null)));
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 2);

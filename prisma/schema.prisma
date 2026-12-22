@@ -47,6 +47,7 @@ model Book {
   category      String        @default("")
   publisher     String        @default("")
   volume        String        @default("")
+  isbn          String        @default("") // 13 digits, or empty
   copies        Int           @default(1)
   status        ReadingStatus @default(TO_READ)
   rating        Int?
