@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    Int
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LoginAttempt {
+  id    Int      @id @default(autoincrement())
+  email String
+  ip    String
+  at    DateTime @default(now())
+
+  @@index([at])
+}
+
+enum ReadingStatus {
+  TO_READ
+  READING
+  FINISHED
+}
+
+model Book {
+  id            Int           @id @default(autoincrement())
+  title         String
+  titleEnglish  String        @default("")
+  author        String        @default("")
+  authorEnglish String        @default("")
+  language      String        @default("te")
+  category      String        @default("")
+  publisher     String        @default("")
+  volume        String        @default("")
+  copies        Int           @default(1)
+  status        ReadingStatus @default(TO_READ)
+  rating        Int?
+  notes         String        @default("")
+  searchText    String        @default("")
+  needsReview   Boolean       @default(false)
+  reviewNote    String        @default("")
+  sourcePhoto   String        @default("")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  cover         Cover?
+  loans         Loan[]
+}
+
+// Kept in the database because Railway's normal disk is wiped on every deploy.
+model Cover {
+  bookId    Int      @id
+  data      Bytes
+  updatedAt DateTime @updatedAt
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+}
+
+model Loan {
+  id         Int       @id @default(autoincrement())
+  bookId     Int
+  borrower   String
+  lentOn     DateTime  @db.Date
+  dueOn      DateTime? @db.Date
+  returnedOn DateTime? @db.Date
+  book       Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId])
+}
+
+// Remembers every imported key, so a repeated import never brings back a deleted book.
+model ImportRecord {
+  key        String   @id
+  importedAt DateTime @default(now())
+}
