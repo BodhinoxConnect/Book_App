@@ -81,7 +81,7 @@ export function listBooks(f: Filters) {
   return db.book.findMany({
     where, orderBy,
     select: {
-      id: true, title: true, titleEnglish: true, author: true, authorEnglish: true, volume: true, status: true,
+      id: true, title: true, titleEnglish: true, author: true, authorEnglish: true, language: true, category: true, volume: true, status: true,
       copies: true, needsReview: true, cover: { select: { updatedAt: true } },
       _count: { select: { loans: { where: { returnedOn: null } } } },
     },

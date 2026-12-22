@@ -5,6 +5,7 @@ import { lendBook, listBooks, parseBook, saveBook } from "../lib/books";
 import { csv } from "../lib/csv";
 import { parseDay } from "../lib/dates";
 import { db } from "../lib/db";
+import { choices, countBooks, TRAITS } from "../lib/facets";
 import { importBooks, refreshSearch } from "../lib/import";
 import { cleanIsbn } from "../lib/isbn";
 import { checkLogin } from "../lib/login";
@@ -79,6 +80,18 @@ test("one mistyped word or author name still finds the book", async () => {
   assert.match(await found("tuesdys"), /Tuesdays with Morrie/);
   assert.equal(await found("Great Gatsby"), "");
   assert.equal(await found("abc"), "");
+});
+
+test("filter counts match the books each choice shows", async () => {
+  const traits = (await listBooks({})).map((b) => ({ language: b.language, category: b.category, author: b.authorEnglish, status: b.status, lent: b._count.loans ? "1" : "" }));
+  const chosen = { language: "te" };
+  const options = TRAITS.flatMap((t) => choices(traits, chosen, t).map((o) => ({ t, ...o })));
+  assert.ok(options.length > 50);
+  for (const o of options) {
+    const wanted = { ...chosen, [o.t]: o.value };
+    assert.equal((await listBooks(wanted)).length, o.count, `${o.t}: ${o.value}`);
+    assert.equal(countBooks(traits, wanted), o.count);
+  }
 });
 
 test("old search text is rebuilt without touching the book", async () => {

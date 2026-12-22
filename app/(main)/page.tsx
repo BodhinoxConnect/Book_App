@@ -2,6 +2,7 @@ import Link from "next/link";
 import { pickNext, signOut } from "@/app/actions";
 import { AppBar } from "@/components/app-bar";
 import { Cover } from "@/components/cover";
+import { Filters } from "@/components/filters";
 import { Icon } from "@/components/icon";
 import { Flying, Slide } from "@/components/motion";
 import { Opening } from "@/components/opening";
@@ -9,33 +10,26 @@ import { SearchForm } from "@/components/search-form";
 import { requireUser } from "@/lib/auth";
 import { listBooks } from "@/lib/books";
 import { db } from "@/lib/db";
-import { LANGUAGES, STATUSES } from "@/lib/labels";
+import { TRAITS } from "@/lib/facets";
+import { STATUSES } from "@/lib/labels";
 import { mistypedBooks, similarBooks } from "@/lib/similar";
-
-function Pick({ name, label, value, options }: { name: string; label: string; value?: string; options: [string, string][] }) {
-  return (
-    <select className="chip" name={name} aria-label={label} defaultValue={value ?? ""}>
-      <option value="">{label}</option>
-      {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-    </select>
-  );
-}
 
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireUser();
   const raw = await searchParams;
   const f = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as Record<string, string | undefined>;
-  const [found, total, categories, authors] = await Promise.all([
+  const [found, total, searched] = await Promise.all([
     listBooks(f),
     db.book.count(),
-    db.book.findMany({ where: { category: { not: "" } }, distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
-    db.book.findMany({ where: { authorEnglish: { not: "" } }, distinct: ["authorEnglish"], select: { authorEnglish: true }, orderBy: { authorEnglish: "asc" } }),
+    TRAITS.some((t) => f[t]) ? listBooks({ q: f.q }) : null,
   ]);
+  // The filter panel counts within the books that match the search words.
+  const traits = (searched ?? found).map((b) => ({ language: b.language, category: b.category, author: b.authorEnglish, status: b.status, lent: b._count.loans ? "1" : "" }));
   // Nothing found: offer the closest books instead of an empty page.
   const close = found.length || !f.q ? [] : [...new Set((await Promise.all([mistypedBooks(f.q), similarBooks(f.q, 6, 0.4)])).flat())];
   const closest = close.length ? (await listBooks({})).filter((b) => close.includes(b.id)).sort((a, b) => close.indexOf(a.id) - close.indexOf(b.id)) : [];
   const books = found.length ? found : closest;
-  const filtering = Boolean(f.q) || ["language", "category", "author", "status", "lent", "sort"].some((k) => f[k]);
+  const filtering = Boolean(f.q) || [...TRAITS, "sort"].some((k) => f[k]);
   const reading = filtering ? [] : found.filter((b) => b.status === "READING").slice(0, 12);
   const onShelf = new Set(reading.map((b) => b.id));
   const picture = (b: (typeof books)[number]) => <Flying id={b.id}><span className="block" data-cover={b.id}><Cover id={b.id} version={b.cover?.updatedAt} title={b.title} /></span></Flying>;
@@ -57,16 +51,10 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           <input className="h-14 w-full rounded-full bg-card pl-13 pr-16 text-base placeholder:text-soft" type="search" name="q" defaultValue={f.q} aria-label="Search books" placeholder="Title or author" autoComplete="off" />
           <Link href="/scan" transitionTypes={["nav-forward"]} className="round absolute right-1 top-1 text-accent" aria-label="Search by camera" title="Search by camera"><Icon name="camera" /></Link>
         </div>
-        <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] lg:justify-center">
-          <Pick name="sort" label="Sort: Title" value={f.sort} options={[["author", "Sort: Author"], ["new", "Sort: Newest"], ["rating", "Sort: Rating"]]} />
-          <Pick name="language" label="All languages" value={f.language} options={Object.entries(LANGUAGES)} />
-          <Pick name="category" label="All categories" value={f.category} options={categories.map((c) => [c.category, c.category])} />
-          <Pick name="author" label="All authors" value={f.author} options={authors.map((a) => [a.authorEnglish, a.authorEnglish])} />
-          <Pick name="status" label="Any status" value={f.status} options={Object.entries(STATUSES)} />
-          <Pick name="lent" label="All books" value={f.lent} options={[["1", "Lent out"]]} />
-          <noscript><button className="btn-quiet">Apply</button></noscript>
-        </div>
+        {/* Keeps the chosen filters while typing. */}
+        {[...TRAITS, "sort"].map((name) => <input key={name} type="hidden" name={name} defaultValue={f[name] ?? ""} />)}
       </SearchForm>
+      <Filters books={traits} current={Object.fromEntries(TRAITS.map((t) => [t, f[t]]))} sort={f.sort ?? ""} />
       {reading.length > 0 && (
         <section className="mb-8">
           <h2 className="mb-3 px-1 text-xl font-bold">Reading now</h2>
