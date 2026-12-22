@@ -2,7 +2,7 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="scan" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/scan">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="com.bodhinoxconnect.mybooks"
-            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetClass="com.google.androidbrowserhelper.trusted.ShortcutTrampolineActivity"
             android:data="https://bookapp-production-cead179a.up.railway.app/scan" />
     </shortcut>
 </shortcuts>
