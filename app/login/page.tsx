@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { signIn } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { PasswordField } from "@/components/password-field";
 import { currentUser } from "@/lib/auth";
 
 export const metadata = { title: "Sign in" };
@@ -13,8 +14,7 @@ export default async function LoginPage() {
       <ActionForm action={signIn} submit="Sign in">
         <label className="mb-4 block"><span className="label">Email</span>
           <input className="field" name="email" type="email" autoComplete="username" required /></label>
-        <label className="mb-5 block"><span className="label">Password</span>
-          <input className="field" name="password" type="password" autoComplete="current-password" required /></label>
+        <PasswordField />
       </ActionForm>
     </main>
   );

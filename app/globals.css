@@ -24,6 +24,8 @@
 }
 @layer components {
   .field { @apply w-full min-h-11 rounded-md border border-line bg-card px-3 py-2 text-base text-ink; }
+  /* Edge adds its own eye button; the app has one already. */
+  .password::-ms-reveal { display: none; }
   .btn { @apply inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-60; }
   .btn-quiet { @apply inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-card px-4 py-2 font-medium text-ink disabled:opacity-60; }
   .label { @apply mb-1 block text-sm font-medium text-soft; }
