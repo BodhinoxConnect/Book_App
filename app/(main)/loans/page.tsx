@@ -3,6 +3,7 @@ import { returnLoan } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { AppBar } from "@/components/app-bar";
 import { Cover } from "@/components/cover";
+import { Icon } from "@/components/icon";
 import { requireUser } from "@/lib/auth";
 import { isOverdue, showDay } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -19,7 +20,14 @@ export default async function LoansPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <AppBar title="Lent out" note={loans.length ? `${loans.length} with friends` : undefined} />
-      {loans.length === 0 ? <p className="card text-center">No books are lent out. To lend one, open the book and enter who is taking it.</p> : (
+      {loans.length === 0 ? (
+        <div className="card flex flex-col items-center gap-3 py-10 text-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-chosen text-accent"><Icon name="lent" size={30} /></span>
+          <h2 className="text-lg font-bold">No books are lent out</h2>
+          <p className="text-soft">To lend one, open the book and enter who is taking it.</p>
+          <Link href="/" className="btn mt-2">Choose a book</Link>
+        </div>
+      ) : (
         <ul className="card divide-y divide-line py-1">
           {loans.map((l) => (
             <li key={l.id} className="grid grid-cols-[56px_1fr] items-center gap-4 py-4">

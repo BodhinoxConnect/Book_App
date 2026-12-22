@@ -1,5 +1,6 @@
 import { LANGUAGES } from "@/lib/labels";
 import { ActionForm, type FormResult } from "./action-form";
+import { Icon } from "./icon";
 import { SimilarBooks } from "./similar-books";
 
 type Values = Partial<{
@@ -36,11 +37,18 @@ export function BookForm({ action, book = {}, categories, submit, isNew, hasPhot
         </label>
         <Field name="category" label="Category" value={book.category} list="categories" maxLength={80} />
         <datalist id="categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
-        <Field name="publisher" label="Publisher" value={book.publisher} maxLength={200} />
-        <Field name="volume" label="Volume or part" value={book.volume} maxLength={40} />
-        <Field name="isbn" label="ISBN (number under the barcode)" value={book.isbn} maxLength={40} inputMode="text" />
         <Field name="copies" label="Copies you own" value={String(book.copies ?? 1)} type="number" min={1} max={999} required />
         <Field name="cover" label={hasPhoto ? "Cover picture (your photo is used unless you choose another)" : isNew ? "Cover picture" : "Cover picture (replaces the current one)"} type="file" accept="image/jpeg,image/png,image/webp" />
+        <details open={Boolean(book.publisher || book.volume || book.isbn)} className="group border-t border-line sm:col-span-2">
+          <summary className="flex min-h-14 list-none items-center justify-between px-1 font-semibold [&::-webkit-details-marker]:hidden">
+            More details<span className="text-soft transition-transform -rotate-90 group-open:rotate-90"><Icon name="back" size={20} /></span>
+          </summary>
+          <div className="grid gap-4 pb-4 sm:grid-cols-2">
+            <Field name="publisher" label="Publisher" value={book.publisher} maxLength={200} />
+            <Field name="volume" label="Volume or part" value={book.volume} maxLength={40} />
+            <Field name="isbn" label="ISBN (number under the barcode)" value={book.isbn} maxLength={40} inputMode="text" />
+          </div>
+        </details>
         <label className="flex min-h-12 items-center gap-4 border-t border-line px-1 pt-4 sm:col-span-2">
           <span className="min-w-0 flex-1">Still needs checking{book.reviewNote ? `: ${book.reviewNote}` : ""}</span>
           <input type="checkbox" name="needsReview" defaultChecked={book.needsReview} className="switch" />

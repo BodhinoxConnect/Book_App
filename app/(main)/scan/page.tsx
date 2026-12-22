@@ -13,7 +13,6 @@ export default async function ScanPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <AppBar title="Scan a book" back="/" />
-      <p className="mb-4 px-2 text-soft">Point the camera at the front cover to see if you already have it. The barcode on the back works too.</p>
       <Scanner categories={await categoryNames()} />
     </div>
   );

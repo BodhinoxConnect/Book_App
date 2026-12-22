@@ -9,7 +9,7 @@ import { importBooks, refreshSearch } from "../lib/import";
 import { cleanIsbn } from "../lib/isbn";
 import { checkLogin } from "../lib/login";
 import { hashPassword, verifyPassword } from "../lib/password";
-import { similarBooks } from "../lib/similar";
+import { mistypedBooks, similarBooks } from "../lib/similar";
 
 const { books, repeats } = JSON.parse(readFileSync("data/books.json", "utf8"));
 const cover = (key: string) => `data/covers/${key}.webp`;
@@ -68,6 +68,17 @@ test("a mistyped title still leads to the book, and new titles don't warn", asyn
   assert.match((await best("Tuesday with Mory", 0.4))!, /Tuesdays with Morrie/);
   assert.match((await best("Psycology of Mony", 0.4))!, /Psychology of Money/);
   assert.equal(await best("The Great Gatsby", 0.65), null);
+});
+
+test("one mistyped word or author name still finds the book", async () => {
+  const found = async (text: string) =>
+    (await db.book.findMany({ where: { id: { in: await mistypedBooks(text) } } })).map((b) => `${b.titleEnglish} ${b.authorEnglish}`).join(" | ");
+  assert.match(await found("hawkng"), /Stephen Hawking/);
+  assert.match(await found("hawkng brief"), /Brief History of Time/);
+  assert.match(await found("krishnmurti"), /Krishnamurti/);
+  assert.match(await found("tuesdys"), /Tuesdays with Morrie/);
+  assert.equal(await found("Great Gatsby"), "");
+  assert.equal(await found("abc"), "");
 });
 
 test("old search text is rebuilt without touching the book", async () => {

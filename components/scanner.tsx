@@ -8,7 +8,7 @@ import { Icon } from "./icon";
 
 type View = { step: "start" | "camera" | "checking" | "result" | "add"; result?: ScanResult; message?: string };
 
-const FRAME = 0.86; // how much of the camera picture's height the guide frame covers
+const FRAME = 0.88; // how much of the height on screen the guide frame covers
 
 /** A JPEG of part of a picture, made small enough to send quickly. */
 function shrink(source: CanvasImageSource, x: number, y: number, w: number, h: number, longest: number) {
@@ -52,7 +52,9 @@ export function Scanner({ categories }: { categories: string[] }) {
   const grab = (longest: number) => {
     const v = video.current;
     if (!v?.videoWidth) return Promise.resolve(null);
-    const h = v.videoHeight * FRAME, w = Math.min(v.videoWidth, (h * 2) / 3);
+    // The picture fills its box, so its edges are cut off. Only what is on screen counts.
+    const scale = Math.max(v.clientWidth / v.videoWidth, v.clientHeight / v.videoHeight);
+    const h = (v.clientHeight * FRAME) / scale, w = Math.min(v.clientWidth / scale, (h * 2) / 3);
     return shrink(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, longest);
   };
 
@@ -153,9 +155,10 @@ export function Scanner({ categories }: { categories: string[] }) {
 
   return (
     <>
+      {(step === "start" || step === "camera") && <p className="mb-4 px-2 text-soft">Point the camera at the front cover to see if you already have it. The barcode on the back works too.</p>}
       {step === "camera" && (
-        <div className="relative mb-4 flex justify-center overflow-hidden rounded-[30px] bg-black">
-          <video ref={video} playsInline muted autoPlay aria-label="Camera" className="max-h-[54dvh] max-w-full" />
+        <div className="relative mx-auto mb-4 h-[min(58dvh,125vw)] max-w-lg overflow-hidden rounded-[30px] bg-black">
+          <video ref={video} playsInline muted autoPlay aria-label="Camera" className="size-full object-cover" />
           <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-2/3 max-w-full -translate-x-1/2 -translate-y-1/2 rounded-[22px] border-3 border-white/90" style={{ height: `${FRAME * 100}%` }} />
         </div>
       )}

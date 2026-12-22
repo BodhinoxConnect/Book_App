@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { listBooks } from "@/lib/books";
 import { db } from "@/lib/db";
 import { LANGUAGES, STATUSES } from "@/lib/labels";
-import { similarBooks } from "@/lib/similar";
+import { mistypedBooks, similarBooks } from "@/lib/similar";
 
 function Pick({ name, label, value, options }: { name: string; label: string; value?: string; options: [string, string][] }) {
   return (
@@ -29,8 +29,8 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     db.book.findMany({ where: { category: { not: "" } }, distinct: ["category"], select: { category: true }, orderBy: { category: "asc" } }),
     db.book.findMany({ where: { authorEnglish: { not: "" } }, distinct: ["authorEnglish"], select: { authorEnglish: true }, orderBy: { authorEnglish: "asc" } }),
   ]);
-  // Nothing found: offer the closest titles instead of an empty page.
-  const close = found.length || !f.q ? [] : await similarBooks(f.q, 6, 0.4);
+  // Nothing found: offer the closest books instead of an empty page.
+  const close = found.length || !f.q ? [] : [...new Set((await Promise.all([mistypedBooks(f.q), similarBooks(f.q, 6, 0.4)])).flat())];
   const closest = close.length ? (await listBooks({})).filter((b) => close.includes(b.id)).sort((a, b) => close.indexOf(a.id) - close.indexOf(b.id)) : [];
   const books = found.length ? found : closest;
   const filtering = Boolean(f.q) || ["language", "category", "author", "status", "lent", "sort"].some((k) => f[k]);
@@ -52,16 +52,16 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         </div>
         <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] lg:justify-center">
           <Pick name="sort" label="Sort: Title" value={f.sort} options={[["author", "Sort: Author"], ["new", "Sort: Newest"], ["rating", "Sort: Rating"]]} />
-          <Pick name="language" label="Language" value={f.language} options={Object.entries(LANGUAGES)} />
-          <Pick name="category" label="Category" value={f.category} options={categories.map((c) => [c.category, c.category])} />
-          <Pick name="author" label="Author" value={f.author} options={authors.map((a) => [a.authorEnglish, a.authorEnglish])} />
-          <Pick name="status" label="Reading" value={f.status} options={Object.entries(STATUSES)} />
-          <Pick name="lent" label="Lending" value={f.lent} options={[["1", "Lent out"]]} />
+          <Pick name="language" label="All languages" value={f.language} options={Object.entries(LANGUAGES)} />
+          <Pick name="category" label="All categories" value={f.category} options={categories.map((c) => [c.category, c.category])} />
+          <Pick name="author" label="All authors" value={f.author} options={authors.map((a) => [a.authorEnglish, a.authorEnglish])} />
+          <Pick name="status" label="Any status" value={f.status} options={Object.entries(STATUSES)} />
+          <Pick name="lent" label="All books" value={f.lent} options={[["1", "Lent out"]]} />
           <noscript><button className="btn-quiet">Apply</button></noscript>
         </div>
       </SearchForm>
       <div className={`flex items-center justify-between gap-3 px-1 ${filtering ? "mb-3 min-h-12" : ""}`}>
-        <p role="status" className="text-soft">{!filtering ? "" : closest.length ? `No exact match for “${f.q}”. Closest titles:` : `${found.length} of ${total} books`}</p>
+        <p role="status" className="text-soft">{!filtering ? "" : closest.length ? `No exact match for “${f.q}”. Closest books:` : `${found.length} of ${total} books`}</p>
         {filtering && <Link href="/" className="inline-flex min-h-12 items-center rounded-full px-3 font-semibold text-accent">Clear</Link>}
       </div>
       {books.length === 0 ? (

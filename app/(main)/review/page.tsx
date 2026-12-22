@@ -2,6 +2,7 @@ import Link from "next/link";
 import { markChecked } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { AppBar } from "@/components/app-bar";
+import { Icon } from "@/components/icon";
 import { Cover } from "@/components/cover";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -14,7 +15,12 @@ export default async function ReviewPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <AppBar title="To check" note={books.length ? "Compare each entry with the real book" : undefined} />
-      {books.length === 0 && <p className="card text-center">Nothing to check.</p>}
+      {books.length === 0 && (
+        <div className="card flex flex-col items-center gap-3 py-10 text-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-chosen text-accent"><Icon name="check" size={30} /></span>
+          <h2 className="text-lg font-bold">Everything is checked</h2>
+        </div>
+      )}
       <ul className="space-y-4">
         {books.map((b) => (
           <li key={b.id} className="card">
