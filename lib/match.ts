@@ -5,7 +5,7 @@ import type * as OpenCv from "@techstark/opencv-js";
 import sharp from "sharp";
 import { db } from "./db";
 
-type Cv = typeof OpenCv;
+export type Cv = typeof OpenCv;
 type Features = { points: number[]; marks: OpenCv.Mat };
 type Entry = Features & { version: number };
 
@@ -75,7 +75,7 @@ function score(cv: Cv, cover: Features, photo: Features) {
 const index = new Map<number, Entry>();
 let queue: Promise<unknown> = Promise.resolve();
 /** One job at a time, so two scans never change the index together. */
-const inTurn = <T,>(job: () => Promise<T>): Promise<T> => {
+export const inTurn = <T,>(job: () => Promise<T>): Promise<T> => {
   const next = queue.then(job, job);
   queue = next.catch(() => undefined);
   return next;
@@ -95,7 +95,7 @@ async function refresh(cv: Cv) {
   }
 }
 
-const engineReady = () => (engine ??= loadEngine().catch((e) => { engine = undefined; throw e; }));
+export const engineReady = () => (engine ??= loadEngine().catch((e) => { engine = undefined; throw e; }));
 
 /** Prepares the covers, so the first scan doesn't have to wait. */
 export const warmUp = () => inTurn(async () => refresh(await engineReady()));

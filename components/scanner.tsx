@@ -60,6 +60,7 @@ export function Scanner({ categories }: { categories: string[] }) {
 
   /** Shows an answer, and remembers a barcode for the "add" form. */
   const show = (result: ScanResult) => {
+    navigator.vibrate?.(result.status === "found" ? [12, 60, 12] : 12);
     if (result.status === "barcode") setIsbn({ isbn: result.isbn, details: result.details });
     setView({ step: "result", result });
   };
@@ -139,15 +140,9 @@ export function Scanner({ categories }: { categories: string[] }) {
       <>
         <h2 className="mb-2 px-2 text-2xl font-bold">Add this book</h2>
         <p className="mb-4 px-2 text-soft">{known ? "These details came from the barcode. Check them, then save." : "Type the title and author from the cover. The app warns you if a similar title is already there."}</p>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {photo && <img src={photo.url} alt="Your photo of the cover" className="mx-auto mb-5 h-52 rounded-[18px] object-contain shadow-lift" />}
-        <BookForm isNew hasPhoto={Boolean(photo)} categories={categories} submit="Add to my collection"
+        <BookForm isNew photo={photo?.blob} categories={categories} submit="Add to my collection"
           book={{ isbn: isbn?.isbn, title: known?.title, titleEnglish: known?.language === "en" ? known.title : undefined, author: known?.author, authorEnglish: known?.author, publisher: known?.publisher, language: known?.language }}
-          action={async (form) => {
-            const chosen = form.get("cover");
-            if (photo && !(chosen instanceof File && chosen.size)) form.set("cover", photo.blob, "cover.jpg");
-            return submitBook(null, form);
-          }} />
+          action={submitBook.bind(null, null)} />
         <button type="button" className="btn-quiet mt-4 w-full" onClick={again}>Cancel and scan again</button>
       </>
     );
@@ -159,13 +154,13 @@ export function Scanner({ categories }: { categories: string[] }) {
       {step === "camera" && (
         <div className="relative mx-auto mb-4 h-[min(58dvh,125vw)] max-w-lg overflow-hidden rounded-[30px] bg-black">
           <video ref={video} playsInline muted autoPlay aria-label="Camera" className="size-full object-cover" />
-          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-2/3 max-w-full -translate-x-1/2 -translate-y-1/2 rounded-[22px] border-3 border-white/90" style={{ height: `${FRAME * 100}%` }} />
+          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-2/3 max-w-full -translate-x-1/2 -translate-y-1/2 rounded-[22px] overflow-hidden border-3 border-white/90" style={{ height: `${FRAME * 100}%` }}><span className="scan-line" /></div>
         </div>
       )}
       <div role="status">
         {message && <p className="mb-4 px-2 text-center">{message}</p>}
         {step === "checking" && <p className="mb-4 py-10 text-center text-lg font-semibold">Checking your collection…</p>}
-        {step === "result" && result && <Answer result={result} hasPhoto={Boolean(photo)} />}
+        {step === "result" && result && <div className="arrive"><Answer result={result} hasPhoto={Boolean(photo)} /></div>}
       </div>
       {step === "camera" && (
         <div className="grid grid-cols-3 items-start justify-items-center text-center text-xs font-semibold text-soft">

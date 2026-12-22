@@ -3,7 +3,7 @@ import type { Card } from "@/lib/scan";
 
 export function BookCard({ book: b, newTab }: { book: Card; newTab?: boolean }) {
   return (
-    <Link href={`/books/${b.id}`} target={newTab ? "_blank" : undefined} className="flex gap-4 press rounded-card bg-card p-4">
+    <Link href={`/books/${b.id}`} transitionTypes={["nav-forward"]} target={newTab ? "_blank" : undefined} className="flex gap-4 press rounded-card bg-card p-4">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {b.cover && <img src={b.cover} alt="" className="h-28 w-19 shrink-0 rounded-xl object-cover" />}
       <span className="min-w-0">

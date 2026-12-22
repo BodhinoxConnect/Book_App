@@ -2,6 +2,7 @@ import Link from "next/link";
 import { returnLoan } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { AppBar } from "@/components/app-bar";
+import { Slide } from "@/components/motion";
 import { Cover } from "@/components/cover";
 import { Icon } from "@/components/icon";
 import { requireUser } from "@/lib/auth";
@@ -18,7 +19,7 @@ export default async function LoansPage() {
     include: { book: { select: { id: true, title: true, titleEnglish: true, cover: { select: { updatedAt: true } } } } },
   });
   return (
-    <div className="mx-auto max-w-2xl">
+    <Slide><div className="mx-auto max-w-2xl" data-page="/loans">
       <AppBar title="Lent out" note={loans.length ? `${loans.length} with friends` : undefined} />
       {loans.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 py-10 text-center">
@@ -34,16 +35,16 @@ export default async function LoansPage() {
               <Cover id={l.book.id} version={l.book.cover?.updatedAt} title="" />
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <Link href={`/books/${l.book.id}`} className="font-semibold">{l.book.title}</Link>
+                  <Link href={`/books/${l.book.id}`} transitionTypes={["nav-forward"]} className="font-semibold">{l.book.title}</Link>
                   {l.book.titleEnglish !== l.book.title && <p className="text-sm text-soft">{l.book.titleEnglish}</p>}
                   <p className="text-sm">{l.borrower}, since {showDay(l.lentOn)}{l.dueOn && <span className={isOverdue(l) ? "font-semibold text-warn" : ""}>, {isOverdue(l) ? "overdue since" : "due"} {showDay(l.dueOn)}</span>}</p>
                 </div>
-                <ActionForm look="btn-quiet" action={returnLoan.bind(null, l.id)} submit="Returned" />
+                <ActionForm look="btn-quiet" action={returnLoan.bind(null, l.id)} submit="Returned" done="Marked as returned" />
               </div>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </div></Slide>
   );
 }

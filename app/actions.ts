@@ -53,6 +53,13 @@ export async function removeBook(id: number): Promise<FormResult> {
   redirect("/");
 }
 
+/** Opens a random unread book that is at home. */
+export async function pickNext() {
+  await requireUser();
+  const unread = await db.book.findMany({ where: { status: "TO_READ", loans: { none: { returnedOn: null } } }, select: { id: true } });
+  redirect(unread.length ? `/books/${unread[Math.floor(Math.random() * unread.length)].id}` : "/");
+}
+
 export async function markChecked(id: number): Promise<FormResult> {
   await requireUser();
   await db.book.updateMany({ where: { id: validId(id) }, data: { needsReview: false, reviewNote: "" } });

@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { AppBar } from "@/components/app-bar";
+import { Slide } from "@/components/motion";
 import { Scanner } from "@/components/scanner";
 import { requireUser } from "@/lib/auth";
 import { categoryNames } from "@/lib/find-book";
@@ -11,9 +12,9 @@ export default async function ScanPage() {
   await requireUser();
   after(() => warmUp().catch((e) => console.error("scan warm-up failed", e)));
   return (
-    <div className="mx-auto max-w-2xl">
+    <Slide><div className="mx-auto max-w-2xl">
       <AppBar title="Scan a book" back="/" />
       <Scanner categories={await categoryNames()} />
-    </div>
+    </div></Slide>
   );
 }

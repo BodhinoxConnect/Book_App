@@ -2,6 +2,7 @@
 
 /* Styled after Samsung One UI: grey or pure black pages, large round cards, floating bars, blue accents. */
 :root {
+  --ease-spring: linear(0, 0.05 3%, 0.36 12%, 0.76 24%, 0.96 34%, 1.03 44%, 1.035 52%, 1.01 68%, 1);
   --paper: #eff1f5; --card: #ffffff; --fill: #eff1f5; --ink: #0b0c0e; --soft: #5b5f67; --line: #e0e3e9;
   --accent: #0b5fe0; --button: #1f69f0; --on-button: #ffffff; --chosen: #dfe3ea;
   --warn: #a8400a; --warn-bg: #ffeede; --danger: #c9252d; --bar: rgb(255 255 255 / 0.8);
@@ -21,13 +22,15 @@
   --color-chosen: var(--chosen); --color-warn: var(--warn); --color-warn-bg: var(--warn-bg); --color-danger: var(--danger); --color-bar: var(--bar);
   --shadow-lift: var(--lift);
   --radius-card: 26px;
+  /* A soft landing with a tiny overshoot, like One UI. */
+  --ease-spring: var(--ease-spring);
   /* On a Galaxy phone this is the phone's own One UI font. */
   --font-sans: "One UI Sans", "SamsungOneUI", system-ui, "Segoe UI", "Noto Sans Telugu", "Nirmala UI", "Noto Sans Devanagari", sans-serif;
 }
 /* Buttons and cards give a little when pressed. */
 @utility press {
-  transition: transform 0.15s;
-  &:active { transform: scale(0.96); }
+  transition: transform 0.35s var(--ease-spring);
+  &:active { transform: scale(0.95); transition: transform 0.1s; }
 }
 @layer base {
   html { color-scheme: light dark; -webkit-tap-highlight-color: transparent; }
@@ -73,6 +76,7 @@
 
   /* One UI dialogs sit at the bottom of a phone, within reach of the thumb. */
   .sheet { @apply mx-auto mb-4 mt-auto w-[calc(100%-2rem)] max-w-md rounded-[30px] bg-card p-6 text-ink shadow-lift sm:my-auto; }
+  .cropper { @apply m-0 h-dvh max-h-none w-dvw max-w-none border-0 bg-black p-0 text-white; }
   .sheet::backdrop { background: rgb(0 0 0 / 0.5); }
 }
 /* The big page title shrinks into the top bar as the page scrolls. Older browsers just keep the big one. */
@@ -83,6 +87,53 @@
 }
 @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes vanish { to { opacity: 0; transform: scale(0.92); } }
-@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
-@media (prefers-reduced-motion: no-preference) { .sheet[open], .menu:popover-open { animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); } }
-@media (prefers-reduced-motion: reduce) { .press, .switch, .switch::before { transition: none; } .press:active { transform: none; } }
+
+/* ---- Motion ---- */
+@keyframes pop { from { transform: scale(0.6); opacity: 0.3; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(20px); } }
+@keyframes reveal { from { opacity: 0.25; transform: translateY(26px) scale(0.94); } }
+@keyframes sweep { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(100cqh - 3rem)); } }
+@keyframes toast { 0% { opacity: 0; transform: translateY(16px) scale(0.92); } 12%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(8px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes slide { from { translate: var(--from); } }
+.opening { animation: fade 0.2s 0.12s both; }
+.toast { animation: toast 2.4s both; }
+.books { transition: opacity 0.2s; }
+form[aria-busy="true"] ~ .books { opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .pop { animation: pop 0.45s var(--ease-spring) both; }
+  .arrive { animation: arrive 0.45s var(--ease-spring) both; }
+  /* Sheets and menus glide in, and out again. */
+  .sheet, .menu, .cropper {
+    opacity: 0; transform: translateY(32px); transition: opacity 0.2s, transform 0.35s var(--ease-spring), overlay 0.35s allow-discrete, display 0.35s allow-discrete;
+  }
+  .menu { transform: translateY(-12px) scale(0.92); transform-origin: top right; }
+  .sheet[open], .cropper[open], .menu:popover-open { opacity: 1; transform: none; }
+  @starting-style {
+    .sheet[open], .cropper[open] { opacity: 0; transform: translateY(32px); }
+    .menu:popover-open { opacity: 0; transform: translateY(-12px) scale(0.92); }
+  }
+  /* Books settle into place as they scroll into view. */
+  @supports (animation-timeline: view()) {
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+  /* The light that moves over the book while the camera looks. */
+  .scan-line { position: absolute; inset: 0; container-type: size; }
+  .scan-line::before { content: ""; display: block; height: 3rem; background: linear-gradient(transparent, rgb(116 169 255 / 0.55)); border-bottom: 2px solid #9cc2ff; animation: sweep 2.8s ease-in-out infinite; }
+}
+/* Moving between pages: a cover flies to its new place while the page slides. */
+::view-transition { pointer-events: none; }
+::view-transition-group(.morph), ::view-transition-group(returning-cover) { animation-duration: 0.42s; animation-timing-function: var(--ease-spring); z-index: 5; }
+::view-transition-image-pair(.morph), ::view-transition-image-pair(returning-cover) { border-radius: 18px; overflow: clip; }
+::view-transition-group(tab-bar) { z-index: 10; }
+::view-transition-old(.nav-forward) { --from: -48px; animation: 0.14s ease-in both fade reverse, 0.35s ease both slide reverse; }
+::view-transition-new(.nav-forward) { --from: 72px; animation: 0.22s ease-out 0.08s both fade, 0.42s var(--ease-spring) both slide; }
+::view-transition-old(.nav-back) { --from: 72px; animation: 0.14s ease-in both fade reverse, 0.35s ease both slide reverse; }
+::view-transition-new(.nav-back) { --from: -48px; animation: 0.22s ease-out 0.08s both fade, 0.42s var(--ease-spring) both slide; }
+::view-transition-old(.tab) { animation: 0.1s ease-in both fade reverse; }
+::view-transition-new(.tab) { animation: 0.22s ease-out 0.06s both fade; }
+@media (prefers-reduced-motion: reduce) {
+  .press, .switch, .switch::before { transition: none; }
+  .press:active { transform: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
+}

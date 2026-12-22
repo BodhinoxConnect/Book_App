@@ -1,5 +1,6 @@
 import { LANGUAGES } from "@/lib/labels";
 import { ActionForm, type FormResult } from "./action-form";
+import { CoverField } from "./cover-field";
 import { Icon } from "./icon";
 import { SimilarBooks } from "./similar-books";
 
@@ -17,13 +18,14 @@ function Field({ name, label, value, ...rest }: { name: string; label: string; v
   );
 }
 
-export function BookForm({ action, book = {}, categories, submit, isNew, hasPhoto }: {
+export function BookForm({ action, book = {}, categories, submit, isNew, cover, photo }: {
   action: (form: FormData) => Promise<FormResult>; book?: Values; categories: string[]; submit: string;
-  isNew?: boolean; hasPhoto?: boolean;
+  isNew?: boolean; cover?: string; photo?: Blob;
 }) {
   return (
     <ActionForm className="card" look="btn w-full sm:w-auto" action={action} submit={submit}>
       <div className="mb-5 grid gap-4 sm:grid-cols-2">
+        <CoverField current={cover} photo={photo} />
         {isNew && <SimilarBooks />}
         <Field name="title" label="Title as printed" value={book.title} required maxLength={300} />
         <Field name="titleEnglish" label="Title in English letters" value={book.titleEnglish} maxLength={300} />
@@ -38,7 +40,6 @@ export function BookForm({ action, book = {}, categories, submit, isNew, hasPhot
         <Field name="category" label="Category" value={book.category} list="categories" maxLength={80} />
         <datalist id="categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         <Field name="copies" label="Copies you own" value={String(book.copies ?? 1)} type="number" min={1} max={999} required />
-        <Field name="cover" label={hasPhoto ? "Cover picture (your photo is used unless you choose another)" : isNew ? "Cover picture" : "Cover picture (replaces the current one)"} type="file" accept="image/jpeg,image/png,image/webp" />
         <details open={Boolean(book.publisher || book.volume || book.isbn)} className="group border-t border-line sm:col-span-2">
           <summary className="flex min-h-14 list-none items-center justify-between px-1 font-semibold [&::-webkit-details-marker]:hidden">
             More details<span className="text-soft transition-transform -rotate-90 group-open:rotate-90"><Icon name="back" size={20} /></span>

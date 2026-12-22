@@ -1,12 +1,14 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 
+import { toast } from "./toast";
+
 export type FormResult = { error?: string; ok?: string } | undefined;
 
 /** Runs a server action, keeps what was typed when it fails, and shows the message. */
-export function ActionForm({ action, submit, confirm, look = "btn", children, className }: {
+export function ActionForm({ action, submit, confirm, done, look = "btn", children, className }: {
   action: (form: FormData) => Promise<FormResult>;
-  submit: string; confirm?: string; look?: string; children?: React.ReactNode; className?: string;
+  submit: string; confirm?: string; done?: string; look?: string; children?: React.ReactNode; className?: string;
 }) {
   const [result, setResult] = useState<FormResult>();
   const [pending, start] = useTransition();
@@ -16,7 +18,9 @@ export function ActionForm({ action, submit, confirm, look = "btn", children, cl
     const data = new FormData(form.current!);
     start(async () => {
       try {
-        setResult(await action(data));
+        const answer = await action(data);
+        setResult(answer);
+        if (done && !answer?.error) toast(done);
       } catch (error) {
         // A redirect also arrives as an error; let Next.js handle it.
         if (error && typeof error === "object" && "digest" in error && String(error.digest).startsWith("NEXT_")) throw error;
