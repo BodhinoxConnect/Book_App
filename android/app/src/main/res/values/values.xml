@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My books</string>
+    <string name="scan">Scan a book</string>
+    <string name="site" translatable="false">https://bookapp-production-cead179a.up.railway.app/</string>
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://bookapp-production-cead179a.up.railway.app\" } }]</string>
+    <color name="page">#EFF1F5</color>
+    <color name="page_dark">#000000</color>
+    <style name="Launch" parent="android:Theme.Translucent.NoTitleBar" />
+</resources>

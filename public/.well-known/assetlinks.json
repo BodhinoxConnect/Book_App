@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bodhinoxconnect.mybooks",
+      "sha256_cert_fingerprints": ["B7:F1:61:C0:C9:AF:56:08:79:6F:DE:4A:1B:C4:F7:A5:60:7D:04:52:E1:A0:CD:00:62:05:AD:17:6E:43:AA:95"]
+    }
+  }
+]
