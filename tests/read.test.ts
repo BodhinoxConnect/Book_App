@@ -13,7 +13,7 @@ const full = {
 let service: Server, cookie = "", asked: Record<string, never>[] = [];
 let answer: { status: number; body: unknown };
 const says = (text: string, stop_reason = "end_turn") => ({ status: 200, body: {
-  id: "msg_1", type: "message", role: "assistant", model: "claude-opus-5-6", stop_reason, stop_sequence: null,
+  id: "msg_1", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason, stop_sequence: null,
   content: text ? [{ type: "text", text }] : [], usage: { input_tokens: 1, output_tokens: 1 } } });
 const read = async (signedIn = true) => {
   const r = await fetch(`${process.env.BASE_URL}/scan/read`, { method: "POST", headers: signedIn ? { cookie } : {}, body: cover, redirect: "manual" });
@@ -44,6 +44,8 @@ test("a cover's details are tidied, and what can't be used is left empty", async
   const sent = JSON.stringify(asked[0]);
   assert.match(sent, /"media_type":"image\/jpeg"/);
   assert.match(sent, /Spiritual/);
+  assert.match(sent, /"model":"claude-haiku-5-5"/);
+  assert.doesNotMatch(sent, /fallbacks/); // there is no automatic backup for Haiku
 });
 
 test("a refused key, an unfinished answer and a wrong answer all give a clear message", async () => {

@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import sharp from "sharp";
 import { z } from "zod";
 import { cleanIsbn } from "./isbn";
@@ -48,13 +48,11 @@ export function tidy(answer: z.infer<typeof Answer>, categories: string[]): Cove
 export async function readCover(picture: Uint8Array, categories: string[]): Promise<CoverText | { problem: string }> {
   const photo = await sharp(picture).rotate().resize({ width: 1568, height: 1568, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
   try {
-    const reply = await new Anthropic({ timeout: 45_000, maxRetries: 1 }).beta.messages.parse({
-      model: "claude-opus-5-6",
+    const reply = await new Anthropic({ timeout: 45_000, maxRetries: 1 }).messages.parse({
+      model: "claude-haiku-5-5",
       max_tokens: 8000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       system: RULES,
-      output_config: { effort: "medium", format: betaZodOutputFormat(Answer) },
+      output_config: { effort: "medium", format: zodOutputFormat(Answer) },
       messages: [{ role: "user", content: [
         { type: "image", source: { type: "base64", media_type: "image/jpeg", data: photo.toString("base64") } },
         { type: "text", text: `Read this cover. Categories: ${categories.join("; ") || "none yet"}.` },
